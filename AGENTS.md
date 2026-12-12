@@ -23,8 +23,9 @@ Most of this tech stack had a recent major version, so your training data is lik
 ## Cloudflare Workers
 
 - The app runs on Workers, where each request may land in a fresh isolate: module memory is at most a cache of values that never change, and there is no file system.
-- Environment variables are declared in `src/env.ts` and read from `$app/env/private`. They are Worker secrets in production and Previews (see Deployment in `README.md`) and `.env` locally.
-- Keep `wrangler.jsonc` minimal: the adapter writes the entry point and assets config itself.
+- Environment variables are declared in `src/env.ts` and read from `$app/env/private`. They are Worker secrets in production and Previews (see Deployment in `README.md`) and `.env` locally. Declare each one in `cloudflare.config.ts` too: the Worker that `npm run preview` runs sees only declared secrets.
+- Keep `cloudflare.config.ts` minimal: the adapter writes the entry point and assets config itself. It configures production and Previews alike.
+- The CLI is `cf`, not Wrangler: find commands with `npx cf cli search "<task>"`. `cf deploy` and `cf previews deploy` build the app themselves.
 
 ## The game
 

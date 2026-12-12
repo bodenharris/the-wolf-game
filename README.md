@@ -13,7 +13,7 @@ Third-party media (the bark recording) and their licenses are listed in [CREDITS
 - **[Neon](https://neon.com)** - Postgres, queried over HTTP
 - **[Drizzle ORM](https://orm.drizzle.team)** - schema and migrations (`generate` + `migrate`, never `push`)
 - **[Better Auth](https://www.better-auth.com)** - anonymous players, plus optional email and password accounts
-- **[Cloudflare Workers](https://developers.cloudflare.com/workers/)** (`adapter-cloudflare`, Wrangler) - hosting
+- **[Cloudflare Workers](https://developers.cloudflare.com/workers/)** (`adapter-cloudflare`, the [Cloudflare CLI](https://developers.cloudflare.com/cf/) `cf`) - hosting, configured in `cloudflare.config.ts`
 - **[Tiingo](https://www.tiingo.com)** - daily price history, loaded by a script
 - **[Vitest](https://vitest.dev)**, ESLint, Prettier
 - **GitHub Actions** - checks, migrations and deploys; see Deployment
@@ -41,11 +41,11 @@ Prices and puzzles (`.env` needs `DATABASE_URL`; fetching also needs `TIINGO_API
 
 The app is the Cloudflare Worker `thewolfgame`, served at [thewolfof.nyc](https://thewolfof.nyc), on a Neon database. GitHub Actions does the rest:
 
-| Workflow                | When                              | What                                                                                                                                                                 |
-| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy-production.yml` | Every push to `main`              | Lint, type check, tests and build; then migrates the production database and deploys the Worker.                                                                     |
-| `deploy-preview.yml`    | Every push to a PR from this repo | The same checks, and fails if the schema changed without a committed migration. Then creates the Neon branch `pr-<n>`, migrates it and deploys the Preview `pr-<n>`. |
-| `cleanup-preview.yml`   | A PR closes                       | Deletes the PR's Preview and Neon branch.                                                                                                                            |
+| Workflow                | When                              | What                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy-production.yml` | Every push to `main`              | Lint, type check and tests; then migrates the production database, and builds and deploys the Worker.                                                                                                |
+| `deploy-preview.yml`    | Every push to a PR from this repo | The same checks, and fails if the schema changed without a committed migration. Then creates the Neon branch `pr-<n>`, migrates it, and builds and deploys the Preview `pr-<n>`, linked from the PR. |
+| `cleanup-preview.yml`   | A PR closes                       | Deletes the PR's Preview and Neon branch.                                                                                                                                                            |
 
 A Preview is a full copy of the game on its own URL with its own copy of the production data, so nothing done there reaches production.
 
@@ -53,6 +53,6 @@ A Preview is a full copy of the game on its own URL with its own copy of the pro
 
 The Worker reads `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUZZLE_SECRET` (see `.env.example`). Builds need none of them.
 
-- **Production**: `npx wrangler secret put <NAME>` for each.
-- **Previews** inherit nothing from production. `BETTER_AUTH_SECRET` and `PUZZLE_SECRET` are set once for all of them with `npx wrangler preview base-config secret put <NAME>`; each Preview's `DATABASE_URL` comes from its Neon branch in the workflow.
+- **Production**: `npx cf workers secrets update <NAME> --type secret_text` for each.
+- **Previews** inherit nothing from production. `BETTER_AUTH_SECRET` and `PUZZLE_SECRET` are set once for all of them with `npx wrangler preview base-config secret put <NAME> --worker-name thewolfgame` (`cf` has no command for these yet; Wrangler comes with the adapter); each Preview's `DATABASE_URL` comes from its Neon branch in the workflow.
 - **GitHub** (Settings → Secrets and variables → Actions): secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (an account API token from the "Edit Cloudflare Workers" template) and `NEON_API_KEY`; variable `NEON_PROJECT_ID`; and `DATABASE_URL`, the production connection string, as a secret of the `production` environment.
